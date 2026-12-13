@@ -17,35 +17,20 @@ SYMBOLS = [
     "SOL/USDT", "AVAX/USDT", "LINK/USDT", "DOT/USDT", "POL/USDT",
     "NEAR/USDT", "SUI/USDT", "APT/USDT", "ARB/USDT", "OP/USDT",
     "INJ/USDT", "FET/USDT", "RENDER/USDT", "TIA/USDT", "SEI/USDT",
-    "DOGE/USDT", "XRP/USDT", "ADA/USDT", "ATOM/USDT", "UNI/USDT",
-    "PEPE/USDT", "WIF/USDT", "FIL/USDT", "RUNE/USDT", "AAVE/USDT"
+    "DOGE/USDT", "XRP/USDT", "ADA/USDT", "ATOM/USDT", "UNI/USDT"
 ]
 
 os.makedirs("data", exist_ok=True)
 os.makedirs("models", exist_ok=True)
-try:
-    os.makedirs("data", exist_ok=True)
-os.makedirs("models", exist_ok=True)
+
 try:
     bundle = joblib.load("models/ensemble_scalper.pkl")
 except Exception as e:
-    print(f"[*] Rebuilding model natively on cloud server ({e})...")
+    print(f"[*] Building native cloud AI model ({e})...")
     from train_model import fetch_and_train
     fetch_and_train()
     bundle = joblib.load("models/ensemble_scalper.pkl")
-except Exception as e:
-    print(f"[*] Rebuilding model natively on cloud server ({e})...")
-    from train_model import fetch_and_train
-    fetch_and_train()
-    os.makedirs("data", exist_ok=True)
-os.makedirs("models", exist_ok=True)
-try:
-    bundle = joblib.load("models/ensemble_scalper.pkl")
-except Exception as e:
-    print(f"[*] Rebuilding model natively on cloud server ({e})...")
-    from train_model import fetch_and_train
-    fetch_and_train()
-    bundle = joblib.load("models/ensemble_scalper.pkl")
+
 MODEL = bundle["model"]
 FEATURES = bundle["features"]
 
@@ -70,11 +55,11 @@ async def cmd_status(update: Update, context: ContextTypes.DEFAULT_TYPE):
     total = len(cur)
     open_t = conn.execute("SELECT COUNT(*) FROM live_trades WHERE status='OPEN'").fetchone()[0]
     msg = (
-        f"📊 **حالة البوت الذكي (125k Deep AI)**\n"
+        f"📊 **حالة البوت الذكي السحابي 24/7**\n"
         f"• الحالة: {'🟢 يعمل ويراقب السوق' if STATE['running'] else '🔴 متوقف'}\n"
         f"• الوضع: `{STATE['mode']}`\n"
         f"• جولات الفحص: `{STATE['scans']}`\n"
-        f"• الصفقات المفتوحة حاليًا: `{open_t}`\n"
+        f"• الصفقات المفتوحة: `{open_t}`\n"
         f"• آخر 10 صفقات حية: `{wins}/{total}` ناجحة (المطلوب 9/10 للتفعيل الحقيقي)"
     )
     await update.message.reply_text(msg, parse_mode="Markdown")
@@ -111,25 +96,22 @@ async def scanner_loop(tg_app):
             btc_ohlcv = exchange.fetch_ohlcv("BTC/USDT", timeframe="3m", limit=60)
             btc_ret = pd.Series([c[4] for c in btc_ohlcv]).pct_change().dropna()
 
-            # 1. Manage Open Trades
             open_trades = conn.execute("SELECT id, symbol, entry_price, tp_price, sl_price, pattern FROM live_trades WHERE status='OPEN'").fetchall()
             for tid, sym, ep, tp, sl, pat in open_trades:
                 ticker = exchange.fetch_ticker(sym)
                 price = ticker["last"]
-                raw_pct = ((price - ep) / ep) * 100
-                lev_pnl = raw_pct * 10  # 10x scalp equivalent (5%-30% target)
+                lev_pnl = ((price - ep) / ep) * 1000
                 if price >= tp:
                     lesson = f"نجحت الصفقة بفضل {pat} وتدفق سيولة إيجابي"
                     conn.execute("UPDATE live_trades SET status='WIN', pnl_pct=?, lesson=? WHERE id=?", (round(lev_pnl, 2), lesson, tid))
                     conn.commit()
                     await tg_app.bot.send_message(ALLOWED_ID, f"✅ **صفقة ناجحة!** `{sym}`\nالربح: `+{lev_pnl:.1f}%`\nالسبب: {lesson}", parse_mode="Markdown")
                 elif price <= sl:
-                    lesson = f"ضرب وقف الخسارة بسبب ارتداد مفاجئ؛ تم تشديد فلتر السيولة لنمط {pat}"
+                    lesson = f"ضرب وقف الخسارة؛ تم تشديد فلتر السيولة لنمط {pat}"
                     conn.execute("UPDATE live_trades SET status='LOSS', pnl_pct=?, lesson=? WHERE id=?", (round(lev_pnl, 2), lesson, tid))
                     conn.commit()
                     await tg_app.bot.send_message(ALLOWED_ID, f"❌ **صفقة خاسرة (تم التعلم):** `{sym}`\nالنتيجة: `{lev_pnl:.1f}%`\nالدرس: {lesson}", parse_mode="Markdown")
 
-            # 2. Scan for New High-Precision Setups (Max 3 concurrent)
             if len(open_trades) >= 3:
                 continue
 
@@ -141,7 +123,7 @@ async def scanner_loop(tg_app):
                 coin_ret = df_3m["close"].tail(60).pct_change().dropna()
                 corr = float(coin_ret.reset_index(drop=True).corr(btc_ret.reset_index(drop=True)))
                 if np.isnan(corr) or corr > 0.60:
-                    continue  # Strict BTC decoupling filter
+                    continue
 
                 ob = analyze_orderbook(exchange.fetch_order_book(sym, limit=20))
                 if ob["spread_pct"] > 0.15:
@@ -156,8 +138,8 @@ async def scanner_loop(tg_app):
                     if not ok_vis:
                         continue
                     price = float(df_3m["close"].iloc[-1])
-                    tp = price * 1.012   # +12% at 10x leverage
-                    sl = price * 0.994   # -6% at 10x leverage
+                    tp = price * 1.012
+                    sl = price * 0.994
                     conn.execute("INSERT INTO live_trades (symbol, entry_price, tp_price, sl_price, pattern, confidence, status, pnl_pct, lesson, ts) VALUES (?,?,?,?,?,?,?,?,?,?)",
                                  (sym, price, tp, sl, struct["pattern"], round(prob*100, 1), "OPEN", 0.0, "قيد المتابعة الحية", int(time.time())))
                     conn.commit()
@@ -185,7 +167,7 @@ async def main():
     await tg_app.initialize()
     await tg_app.start()
     await tg_app.updater.start_polling(drop_pending_updates=True)
-    print("DEEP AI SCALPER BOT IS LIVE! Check Telegram now.")
+    print("DEEP AI SCALPER BOT IS LIVE!")
     await scanner_loop(tg_app)
 
 if __name__ == "__main__":
