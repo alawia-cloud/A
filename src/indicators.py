@@ -12,12 +12,12 @@ def compute_features(df_1m, df_5m=None, df_15m=None, ob_metrics=None):
     df = df.sort_index()
 
     # Pure Pandas/Numpy EMAs (Zero external dependency issues)
-    for length in:
+    for length in (9, 21, 50, 100, 200):
         df[f'ema_{length}'] = df['close'].ewm(span=length, adjust=False).mean()
         df[f'ema_dist_{length}'] = (df['close'] - df[f'ema_{length}']) / (df[f'ema_{length}'] + 1e-8)
 
     # RSI 7 & 14
-    for length in:
+    for length in (9, 21, 50, 100, 200):
         delta = df['close'].diff()
         gain = delta.clip(lower=0).ewm(alpha=1/length, adjust=False).mean()
         loss = (-delta.clip(upper=0)).ewm(alpha=1/length, adjust=False).mean()
