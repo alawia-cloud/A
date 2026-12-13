@@ -43,7 +43,7 @@ conn.execute("""CREATE TABLE IF NOT EXISTS live_trades (
 conn.commit()
 
 STATE = {"running": True, "mode": "PAPER_TEST (Locked until 9/10 wins)", "scans": 0}
-exchange = ccxt.kucoin({"enableRateLimit": True})
+exchange = ccxt.okx({"enableRateLimit": True})
 
 def is_authorized(update: Update):
     return update.effective_chat and update.effective_chat.id == ALLOWED_ID
