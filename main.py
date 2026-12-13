@@ -24,6 +24,22 @@ SYMBOLS = [
 os.makedirs("data", exist_ok=True)
 os.makedirs("models", exist_ok=True)
 try:
+    os.makedirs("data", exist_ok=True)
+os.makedirs("models", exist_ok=True)
+try:
+    bundle = joblib.load("models/ensemble_scalper.pkl")
+except Exception as e:
+    print(f"[*] Rebuilding model natively on cloud server ({e})...")
+    from train_model import fetch_and_train
+    fetch_and_train()
+    bundle = joblib.load("models/ensemble_scalper.pkl")
+except Exception as e:
+    print(f"[*] Rebuilding model natively on cloud server ({e})...")
+    from train_model import fetch_and_train
+    fetch_and_train()
+    os.makedirs("data", exist_ok=True)
+os.makedirs("models", exist_ok=True)
+try:
     bundle = joblib.load("models/ensemble_scalper.pkl")
 except Exception as e:
     print(f"[*] Rebuilding model natively on cloud server ({e})...")
@@ -42,7 +58,7 @@ conn.execute("""CREATE TABLE IF NOT EXISTS live_trades (
 conn.commit()
 
 STATE = {"running": True, "mode": "PAPER_TEST (Locked until 9/10 wins)", "scans": 0}
-exchange = ccxt.binance({"enableRateLimit": True})
+exchange = ccxt.kucoin({"enableRateLimit": True})
 
 def is_authorized(update: Update):
     return update.effective_chat and update.effective_chat.id == ALLOWED_ID

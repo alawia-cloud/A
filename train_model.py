@@ -39,7 +39,7 @@ def fetch_paginated(exchange, symbol, timeframe="3m", batches=5):
     return unique_rows
 
 def fetch_and_train():
-    exchange = ccxt.binance({"enableRateLimit": True})
+    exchange = ccxt.kucoin({"enableRateLimit": True})
     conn = sqlite3.connect("data/market_memory.db")
     conn.execute("PRAGMA journal_mode=WAL;")
     conn.execute("CREATE TABLE IF NOT EXISTS historical_candles (symbol TEXT, ts INTEGER, open REAL, high REAL, low REAL, close REAL, volume REAL, PRIMARY KEY (symbol, ts))")
