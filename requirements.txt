@@ -1,0 +1,13 @@
+ccxt
+python-telegram-bot
+pandas
+pandas_ta
+numpy
+scipy
+lightgbm
+scikit-learn
+python-dotenv
+flask
+sqlalchemy
+python-binance
+pytz
