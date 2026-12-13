@@ -21,7 +21,15 @@ SYMBOLS = [
     "PEPE/USDT", "WIF/USDT", "FIL/USDT", "RUNE/USDT", "AAVE/USDT"
 ]
 
-bundle = joblib.load("models/ensemble_scalper.pkl")
+os.makedirs("data", exist_ok=True)
+os.makedirs("models", exist_ok=True)
+try:
+    bundle = joblib.load("models/ensemble_scalper.pkl")
+except Exception as e:
+    print(f"[*] Rebuilding model natively on cloud server ({e})...")
+    from train_model import fetch_and_train
+    fetch_and_train()
+    bundle = joblib.load("models/ensemble_scalper.pkl")
 MODEL = bundle["model"]
 FEATURES = bundle["features"]
 
