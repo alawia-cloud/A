@@ -160,7 +160,7 @@ threading.Thread(target=lambda: app.run(host="0.0.0.0", port=7860), daemon=True)
 
 async def main():
     tg_app = Application.builder().token(TOKEN).connect_timeout(30).read_timeout(30).build()
-    tg_app.add_handler(CommandHandler("status", cmd_status))
+    tg_app.add_handler(CommandHandler("status", cmd_status)); tg_app.add_handler(CommandHandler("sniper", cmd_sniper))
     tg_app.add_handler(CommandHandler("report", cmd_report))
     tg_app.add_handler(CommandHandler("start_bot", cmd_start_bot))
     tg_app.add_handler(CommandHandler("stop_bot", cmd_stop_bot))
