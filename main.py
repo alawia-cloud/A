@@ -5,6 +5,7 @@ from dotenv import load_dotenv
 from telegram import Update
 from telegram.ext import Application, CommandHandler, ContextTypes
 from src.health_check import app
+from sniper_addon import cmd_sniper, sniper_loop
 from src.indicators import compute_features
 from src.microstructure import analyze_orderbook
 from src.visual_chart_analyst import verify_chart_visually
@@ -156,99 +157,19 @@ async def scanner_loop(tg_app):
         except Exception as e:
             print(f"[Scan error] {e}")
 
-# --- Strategy 2: Cloud Pro Sniper Scalper (24/7) ---
-SNIPER_STATE = {"balance": 100.0, "wins": 0, "losses": 0, "trade": None}
-
-def calc_rsi_sniper(series, period=14):
-    delta = series.diff()
-    gain = delta.clip(lower=0).ewm(alpha=1/period, adjust=False).mean()
-    loss = (-delta.clip(upper=0)).ewm(alpha=1/period, adjust=False).mean()
-    return 100 - (100 / (1 + (gain / (loss + 1e-8))))
-
-async def cmd_sniper(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if not is_authorized(update): return
-    w, l, bal = SNIPER_STATE["wins"], SNIPER_STATE["losses"], SNIPER_STATE["balance"]
-    op = SNIPER_STATE["trade"]["symbol"] if SNIPER_STATE["trade"] else "لا يوجد"
-    await update.message.reply_text(
-        f"🛡️ **حالة القناص السحابي المحمي (24/7)**\n"
-        f"• الرصيد التجريبي: `${bal:.2f}`\n"
-        f"• السجل: `{w}` رابحة / `{l}` خاسرة\n"
-        f"• الصفقة المفتوحة: `{op}`",
-        parse_mode="Markdown"
-    )
-
-async def sniper_cloud_loop(tg_app):
-    while True:
-        await asyncio.sleep(15)
-        if not STATE["running"]: continue
-        try:
-            tr = SNIPER_STATE["trade"]
-            if tr:
-                sym, ep = tr["symbol"], tr["entry"]
-                price = exchange.fetch_ticker(sym)["last"]
-                pnl = ((price - ep) / ep) * 100 * 5
-                if pnl >= 2.5 and tr["sl"] < 0:
-                    tr["sl"] = 0.2
-                if pnl >= 6.0 or pnl <= tr["sl"]:
-                    SNIPER_STATE["balance"] += SNIPER_STATE["balance"] * (pnl / 100)
-                    if pnl > 0: SNIPER_STATE["wins"] += 1
-                    else: SNIPER_STATE["losses"] += 1
-                    SNIPER_STATE["trade"] = None
-                    icon = "✅" if pnl > 0 else "❌"
-                    await tg_app.bot.send_message(
-                        ALLOWED_ID,
-                        f"{icon} **[القناص السحابي] إغلاق صفقة** `{sym}`\n"
-                        f"• النتيجة: `{pnl:+.2f}%` | الرصيد: `${SNIPER_STATE["balance"]:.2f}`\n"
-                        f"• السجل: `{SNIPER_STATE["wins"]}W / {SNIPER_STATE["losses"]}L`",
-                        parse_mode="Markdown"
-                    )
-                continue
-
-            btc = exchange.fetch_ohlcv("BTC/USDT", timeframe="5m", limit=10)
-            if ((btc[-1][4] - btc[-4][4]) / btc[-4][4]) * 100 < -0.25:
-                continue
-
-            for sym in SYMBOLS:
-                ohlcv3 = exchange.fetch_ohlcv(sym, timeframe="3m", limit=60)
-                df3 = pd.DataFrame(ohlcv3, columns=["ts", "o", "h", "l", "c", "v"])
-                e9, e21, e50 = df3["c"].ewm(span=9).mean(), df3["c"].ewm(span=21).mean(), df3["c"].ewm(span=50).mean()
-                rsi = calc_rsi_sniper(df3["c"]).iloc[-1]
-                v_avg = df3["v"].rolling(20).mean().iloc[-1]
-
-                if df3["c"].iloc[-1] > e50.iloc[-1] and e21.iloc[-1] > e50.iloc[-1] and e9.iloc[-2] <= e21.iloc[-2] and e9.iloc[-1] > e21.iloc[-1] and 45 <= rsi <= 64 and df3["v"].iloc[-1] > v_avg * 1.4:
-                    ohlcv15 = exchange.fetch_ohlcv(sym, timeframe="15m", limit=30)
-                    df15 = pd.DataFrame(ohlcv15, columns=["ts", "o", "h", "l", "c", "v"])
-                    if df15["c"].iloc[-1] <= df15["c"].ewm(span=21).mean().iloc[-1]:
-                        continue
-                    price = float(df3["c"].iloc[-1])
-                    SNIPER_STATE["trade"] = {"symbol": sym, "entry": price, "sl": -2.5}
-                    await tg_app.bot.send_message(
-                        ALLOWED_ID,
-                        f"🛡️ **[القناص السحابي] دخول صفقة** `{sym}` @ `${price:.4f}` (RSI: `{rsi:.1f}`)",
-                        parse_mode="Markdown"
-                    )
-                    break
-                await asyncio.sleep(0.2)
-        except Exception as e:
-            print(f"[Sniper err] {e}")
-
 threading.Thread(target=lambda: app.run(host="0.0.0.0", port=7860), daemon=True).start()
 
 async def main():
     tg_app = Application.builder().token(TOKEN).connect_timeout(30).read_timeout(30).build()
-    tg_app.add_handler(CommandHandler('status', cmd_status))
-    tg_app.add_handler(CommandHandler('sniper', cmd_sniper))
+    tg_app.add_handler(CommandHandler("status", cmd_status)); tg_app.add_handler(CommandHandler("sniper", cmd_sniper))
     tg_app.add_handler(CommandHandler("report", cmd_report))
     tg_app.add_handler(CommandHandler("start_bot", cmd_start_bot))
     tg_app.add_handler(CommandHandler("stop_bot", cmd_stop_bot))
-    tg_app.add_handler(CommandHandler('status', cmd_status))
-    tg_app.add_handler(CommandHandler('sniper', cmd_sniper))
     await tg_app.initialize()
     await tg_app.start()
     await tg_app.updater.start_polling(drop_pending_updates=True)
     print("DEEP AI SCALPER BOT IS LIVE!")
-    await asyncio.gather(scanner_loop(tg_app), sniper_cloud_loop(tg_app))
+    await asyncio.gather(scanner_loop(tg_app), sniper_loop(tg_app.bot, ALLOWED_ID, SYMBOLS))
 
 if __name__ == "__main__":
     asyncio.run(main())
-
