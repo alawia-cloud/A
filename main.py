@@ -156,26 +156,6 @@ async def scanner_loop(tg_app):
         except Exception as e:
             print(f"[Scan error] {e}")
 
-threading.Thread(target=lambda: app.run(host="0.0.0.0", port=7860), daemon=True).start()
-
-async def main():
-    tg_app = Application.builder().token(TOKEN).connect_timeout(30).read_timeout(30).build()
-    tg_app.add_handler(CommandHandler('status', cmd_status))
-    tg_app.add_handler(CommandHandler('sniper', cmd_sniper))
-    tg_app.add_handler(CommandHandler("report", cmd_report))
-    tg_app.add_handler(CommandHandler("start_bot", cmd_start_bot))
-    tg_app.add_handler(CommandHandler("stop_bot", cmd_stop_bot))
-    tg_app.add_handler(CommandHandler('status', cmd_status))
-    tg_app.add_handler(CommandHandler('sniper', cmd_sniper))
-    await tg_app.initialize()
-    await tg_app.start()
-    await tg_app.updater.start_polling(drop_pending_updates=True)
-    print("DEEP AI SCALPER BOT IS LIVE!")
-    await asyncio.gather(scanner_loop(tg_app), sniper_cloud_loop(tg_app))
-
-if __name__ == "__main__":
-    asyncio.run(main())
-
 # --- Strategy 2: Cloud Pro Sniper Scalper (24/7) ---
 SNIPER_STATE = {"balance": 100.0, "wins": 0, "losses": 0, "trade": None}
 
@@ -251,3 +231,24 @@ async def sniper_cloud_loop(tg_app):
                 await asyncio.sleep(0.2)
         except Exception as e:
             print(f"[Sniper err] {e}")
+
+threading.Thread(target=lambda: app.run(host="0.0.0.0", port=7860), daemon=True).start()
+
+async def main():
+    tg_app = Application.builder().token(TOKEN).connect_timeout(30).read_timeout(30).build()
+    tg_app.add_handler(CommandHandler('status', cmd_status))
+    tg_app.add_handler(CommandHandler('sniper', cmd_sniper))
+    tg_app.add_handler(CommandHandler("report", cmd_report))
+    tg_app.add_handler(CommandHandler("start_bot", cmd_start_bot))
+    tg_app.add_handler(CommandHandler("stop_bot", cmd_stop_bot))
+    tg_app.add_handler(CommandHandler('status', cmd_status))
+    tg_app.add_handler(CommandHandler('sniper', cmd_sniper))
+    await tg_app.initialize()
+    await tg_app.start()
+    await tg_app.updater.start_polling(drop_pending_updates=True)
+    print("DEEP AI SCALPER BOT IS LIVE!")
+    await asyncio.gather(scanner_loop(tg_app), sniper_cloud_loop(tg_app))
+
+if __name__ == "__main__":
+    asyncio.run(main())
+
