@@ -13,7 +13,8 @@ def rsi14(s):
 
 async def cmd_sniper(update: Update, context: ContextTypes.DEFAULT_TYPE):
     op = SNIPER["tr"]["sym"] if SNIPER["tr"] else "None"
-    await update.message.reply_text(f"Sniper 24/7 | Bal: ${SNIPER["bal"]:.2f} | Record: {SNIPER["w"]}W/{SNIPER["l"]}L | Open: {op}")
+    msg = "Sniper 24/7 | Bal: ${:.2f} | Record: {}W/{}L | Open: {}".format(SNIPER["bal"], SNIPER["w"], SNIPER["l"], op)
+    await update.message.reply_text(msg)
 
 async def sniper_loop(bot, chat_id, symbols):
     while True:
@@ -28,8 +29,10 @@ async def sniper_loop(bot, chat_id, symbols):
                     SNIPER["bal"] += SNIPER["bal"] * (pnl / 100)
                     if pnl > 0: SNIPER["w"] += 1
                     else: SNIPER["l"] += 1
+                    sym_closed = tr["sym"]
                     SNIPER["tr"] = None
-                    await bot.send_message(chat_id, f"[Sniper Close] {tr["sym"]} | PnL: {pnl:+.2f}% | Bal: ${SNIPER["bal"]:.2f}")
+                    msg = "[Sniper Close] {} | PnL: {:+.2f}% | Bal: ${:.2f}".format(sym_closed, pnl, SNIPER["bal"])
+                    await bot.send_message(chat_id, msg)
                 continue
             btc = ex.fetch_ohlcv("BTC/USDT", "5m", limit=5)
             if ((btc[-1][4] - btc[-4][4]) / btc[-4][4]) * 100 < -0.25: continue
@@ -40,7 +43,8 @@ async def sniper_loop(bot, chat_id, symbols):
                 if df["c"].iloc[-1] > e50.iloc[-1] and e21.iloc[-1] > e50.iloc[-1] and e9.iloc[-2] <= e21.iloc[-2] and e9.iloc[-1] > e21.iloc[-1] and 45 <= r <= 64:
                     p = float(df["c"].iloc[-1])
                     SNIPER["tr"] = {"sym": sym, "ep": p, "sl": -2.5}
-                    await bot.send_message(chat_id, f"[Sniper Entry] {sym} @ ${p:.4f} (RSI: {r:.1f})")
+                    msg = "[Sniper Entry] {} @ ${:.4f} (RSI: {:.1f})".format(sym, p, r)
+                    await bot.send_message(chat_id, msg)
                     break
                 await asyncio.sleep(0.2)
         except Exception:
