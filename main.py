@@ -122,7 +122,7 @@ async def scanner_loop(tg_app):
                 df_3m = pd.DataFrame(ohlcv_3m, columns=["timestamp", "open", "high", "low", "close", "volume"])
                 coin_ret = df_3m["close"].tail(60).pct_change().dropna()
                 corr = float(coin_ret.reset_index(drop=True).corr(btc_ret.reset_index(drop=True)))
-                if np.isnan(corr) or corr > 0.60:
+                if np.isnan(corr) or corr > 0.72:
                     continue
 
                 ob = analyze_orderbook(exchange.fetch_order_book(sym, limit=20))
@@ -133,7 +133,7 @@ async def scanner_loop(tg_app):
                 X_last = feat_df[FEATURES].iloc[[-1]]
                 prob = float(MODEL.predict_proba(X_last)[0][1])
 
-                if prob >= 0.65 and struct["hurst"] >= 0.52 and ob["obi"] > 0.05:
+                if prob >= 0.42 and struct["hurst"] >= 0.48 and ob["obi"] > 0.01:
                     ok_vis, vis_note = verify_chart_visually(sym, feat_df, struct)
                     if not ok_vis:
                         continue
