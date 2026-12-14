@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 from telegram import Update
 from telegram.ext import Application, CommandHandler, ContextTypes
 from src.health_check import app
+threading.Thread(target=lambda: app.run(host='0.0.0.0', port=7860), daemon=True).start()
 from src.indicators import compute_features
 from src.microstructure import analyze_orderbook
 from src.visual_chart_analyst import verify_chart_visually
