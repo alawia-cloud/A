@@ -158,7 +158,6 @@ async def scanner_loop(tg_app):
         except Exception as e:
             print(f"[Scan error] {e}")
 
-threading.Thread(target=lambda: app.run(host="0.0.0.0", port=7860), daemon=True).start()
 
 async def main():
     tg_app = Application.builder().token(TOKEN).connect_timeout(30).read_timeout(30).build()
