@@ -1,3 +1,4 @@
+from sniper_addon import cmd_sniper, sniper_loop
 import os, time, asyncio, threading, sqlite3, joblib, ccxt
 import numpy as np
 import pandas as pd
@@ -5,7 +6,6 @@ from dotenv import load_dotenv
 from telegram import Update
 from telegram.ext import Application, CommandHandler, ContextTypes
 from src.health_check import app
-from sniper_addon import cmd_sniper, sniper_loop
 from src.indicators import compute_features
 from src.microstructure import analyze_orderbook
 from src.visual_chart_analyst import verify_chart_visually
@@ -161,7 +161,7 @@ threading.Thread(target=lambda: app.run(host="0.0.0.0", port=7860), daemon=True)
 
 async def main():
     tg_app = Application.builder().token(TOKEN).connect_timeout(30).read_timeout(30).build()
-    tg_app.add_handler(CommandHandler("status", cmd_status)); tg_app.add_handler(CommandHandler("sniper", cmd_sniper))
+    tg_app.add_handler(CommandHandler("status", cmd_status)); tg_app.add_handler(CommandHandler('sniper', cmd_sniper))
     tg_app.add_handler(CommandHandler("report", cmd_report))
     tg_app.add_handler(CommandHandler("start_bot", cmd_start_bot))
     tg_app.add_handler(CommandHandler("stop_bot", cmd_stop_bot))
